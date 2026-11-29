@@ -1,0 +1,11 @@
+@BookCorner.Api_HostAddress = http://localhost:5287
+
+GET {{BookCorner.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{BookCorner.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

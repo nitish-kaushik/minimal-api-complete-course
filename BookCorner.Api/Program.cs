@@ -19,15 +19,28 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(ui =>
+    {
+        ui.SwaggerEndpoint("/openapi/v1.json", "Book Corner API v1");
+        ui.RoutePrefix = "docs"; // Browse to /docs
+        ui.DocumentTitle = "Book Corner API documentation";
+
+        ui.DisplayRequestDuration();
+        ui.EnableFilter();
+        ui.EnableDeepLinking();
+        ui.EnableTryItOutByDefault();
+        ui.DocExpansion(
+            Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.List);
+    });
 }
 
 app.MapGet("/", (ILogger<Program> logger) =>
 {
     logger.LogInformation("Default route accessed");
     return "Welcome to Book Corner API!";
-});
+}).WithTags("Default route");
 
-app.MapGet("/api/hello", (ILogger<Program> logger) =>
+app.MapGet("/api/hello", IResult (ILogger<Program> logger) =>
 {
     logger.LogInformation("Handling /api/hello request");
 
@@ -37,8 +50,8 @@ app.MapGet("/api/hello", (ILogger<Program> logger) =>
 
     logger.LogError("An error occurred while handling /api/hello request");
 
-    return "Hello Book Corner!";
-});
+    return Results.Ok("Hello Book Corner!");
+}).WithTags("Hello route");
 
 app.UseHttpsRedirection();
 

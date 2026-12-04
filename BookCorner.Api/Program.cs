@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.ComTypes;
 using BookCorner.Api.Data;
+using BookCorner.Api.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -27,6 +28,12 @@ builder.Services.AddDbContext<AppDbContext>(options =>
             {
                 new AuthorEntity { Name = "Author 1" },
                 new AuthorEntity { Name = "Author 2" },
+                new AuthorEntity { Name = "Author 3" },
+                new AuthorEntity { Name = "Author 4" },
+                new AuthorEntity { Name = "Author 5" },
+                new AuthorEntity { Name = "Author 6" },
+                new AuthorEntity { Name = "Author 7" },
+                new AuthorEntity { Name = "Author 8" },
             });
 
             await context.SaveChangesAsync(cancellationToken);
@@ -35,11 +42,23 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         {
             var author1 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 1");
             var author2 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 2");
+            var author3 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 3");
+            var author4 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 4");
+            var author5 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 5");
+            var author6 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 6");
+            var author7 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 7");
+            var author8 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 8");
 
             context.Set<BookEntity>().AddRange(new List<BookEntity>
             {
-                new BookEntity { Title = "Book 1", Description = "Description 1", AuthorId = author1!.Id, Price = 10 },
-                new BookEntity { Title = "Book 2", Description = "Description 2", AuthorId = author2!.Id, Price = 15 },
+                new BookEntity { Title = "Complete AspNet Core", Description = "Description 1", AuthorId = author1!.Id, Price = 10 },
+                new BookEntity { Title = "AspNet Core fundamentals", Description = "Description 2", AuthorId = author2!.Id, Price = 15 },
+                new BookEntity { Title = "Dotnet core", Description = "Description 3", AuthorId = author3!.Id, Price = 15 },
+                new BookEntity { Title = "Book 4", Description = "Description 4", AuthorId = author4!.Id, Price = 15 },
+                new BookEntity { Title = "Book 5", Description = "Description 5", AuthorId = author5!.Id, Price = 15 },
+                new BookEntity { Title = "Book 6", Description = "Description 6", AuthorId = author6!.Id, Price = 15 },
+                new BookEntity { Title = "Book 7", Description = "Description 7", AuthorId = author7!.Id, Price = 15 },
+                new BookEntity { Title = "Book 8", Description = "Description 8", AuthorId = author8!.Id, Price = 15 },
             });
 
             await context.SaveChangesAsync(cancellationToken);
@@ -74,10 +93,21 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.MapGet("/api/v1/books", async (AppDbContext context) =>
+app.MapGet("/api/v1/books", async ([FromQuery] string? title,
+    [FromQuery] string? author,
+    [FromQuery] int? pageNumber,
+    AppDbContext context) =>
 {
+    pageNumber = pageNumber ?? 1;
+    const int pageSize = 2;
+
     var books = await context.Books
         .Include(b => b.Author)
+        .Where(b => (string.IsNullOrEmpty(title) || b.Title.Contains(title)) &&
+                    (string.IsNullOrEmpty(author) ||
+                     b.Author.Name.Contains(author)))
+        .OrderBy(b => b.Id)
+        .Skip((int)((pageNumber - 1) * pageSize)!).Take(pageSize)
         .ToListAsync();
 
     return Results.Ok(books);
@@ -114,6 +144,49 @@ app.MapGet("/api/v1/books/{name}", async (string name,
 
     logger.LogInformation($"Book with name '{name}' found: {book.Title} by {book.Author.Name}");
     return Results.Ok(book);
+});
+
+app.MapPost("/api/v1/books", async (
+    [FromBody] CreateBookRequest request,
+    AppDbContext context) =>
+{
+    var book = new BookEntity
+    {
+        Title = request.Title,
+        Description = request.Description,
+        Price = request.Price,
+        Author = new AuthorEntity
+        {
+            Name = request.Author.Name
+        }
+    };
+
+    context.Books.Add(book);
+    await context.SaveChangesAsync();
+
+    return Results.Created($"/api/v1/books/{book.Id}", book);
+});
+
+// bulk insert
+app.MapPost("/api/v1/books/bulk", async (
+    [FromBody] List<CreateBookRequest> requests,
+    AppDbContext context, ILogger<Program> logger) =>
+{
+    var books = requests.Select(request => new BookEntity
+    {
+        Title = request.Title,
+        Description = request.Description,
+        Price = request.Price,
+        Author = new AuthorEntity
+        {
+            Name = request.Author.Name
+        }
+    }).ToList();
+
+    context.Books.AddRange(books);
+    await context.SaveChangesAsync();
+
+    return Results.Created($"/api/v1/books/bulk", books);
 });
 
 app.UseHttpsRedirection();

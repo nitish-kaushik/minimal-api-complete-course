@@ -189,6 +189,48 @@ app.MapPost("/api/v1/books/bulk", async (
     return Results.Created($"/api/v1/books/bulk", books);
 });
 
+app.MapPut("/api/v1/books/{id:int}", async ([FromRoute]int id,
+    [FromBody] UpdateBookRequest request,
+    AppDbContext context) =>
+{
+    var book = await context.Books
+        .Include(b => b.Author)
+        .FirstOrDefaultAsync(b => b.Id == id);
+
+    if (book == null)
+    {
+        return Results.NotFound();
+    }
+
+    book.Title = request.Title;
+    book.Description = request.Description;
+    book.Price = request.Price;
+    //book.AuthorId = request.AuthorId;
+    book.Author.Name = request.Author.Name;
+
+    await context.SaveChangesAsync();
+
+    return Results.NoContent();
+});
+
+// update records in bulk
+app.MapPut("/api/v1/books/bulk", async ([FromBody] List<UpdateBookRequest> requests,
+    AppDbContext context) =>
+{
+    var bookIds = requests.Select(r => r.Id).ToList();
+    var books = await context.Books
+        .Include(b => b.Author)
+        .Where(b => bookIds.Contains(b.Id))
+        .ExecuteUpdateAsync(x=>
+            x.SetProperty(b => b.Title, b =>requests.First(r => r.Id == b.Id).Title)
+            .SetProperty(b => b.Description, b => requests.First(r => r.Id == b.Id).Description)
+            .SetProperty(b => b.Price, b => requests.First(r => r.Id == b.Id).Price)
+            .SetProperty(b => b.Author.Name, b => requests.First(r => r.Id == b.Id).Author.Name));
+
+    return Results.NoContent();
+});
+
+
 app.UseHttpsRedirection();
 
 app.Run();

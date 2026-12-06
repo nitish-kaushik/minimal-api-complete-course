@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices.ComTypes;
 using BookCorner.Api.Data;
+using BookCorner.Api.Filters;
 using BookCorner.Api.Models;
+using BookCorner.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -16,6 +18,9 @@ builder.Services.AddSerilog(options =>
 {
     options.ReadFrom.Configuration(builder.Configuration);
 });
+
+builder.Services.AddScoped<IIdempotencyService, IdempotencyService>();
+builder.Services.AddScoped<IdempotencyFilter>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
@@ -165,7 +170,7 @@ app.MapPost("/api/v1/books", async (
     await context.SaveChangesAsync();
 
     return Results.Created($"/api/v1/books/{book.Id}", book);
-});
+}).AddEndpointFilter<IdempotencyFilter>();
 
 // bulk insert
 app.MapPost("/api/v1/books/bulk", async (
@@ -230,6 +235,29 @@ app.MapPut("/api/v1/books/bulk", async ([FromBody] List<UpdateBookRequest> reque
     return Results.NoContent();
 });
 
+app.MapDelete("/api/v1/books/{id:int}", async ([FromRoute]int id, AppDbContext context) =>
+{
+    var book = await context.Books.FindAsync(id);
+
+    if (book == null)
+    {
+        return Results.NotFound();
+    }
+
+    context.Books.Remove(book);
+    await context.SaveChangesAsync();
+
+    return Results.NoContent();
+});
+
+app.MapDelete("/api/v1/books/bulk", async ([FromBody] List<int> ids, AppDbContext context) =>
+{
+    var books = await context.Books.
+        Where(b => ids.Contains(b.Id))
+        .ExecuteDeleteAsync();
+
+    return Results.NoContent();
+});
 
 app.UseHttpsRedirection();
 

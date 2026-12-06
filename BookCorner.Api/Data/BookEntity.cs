@@ -7,6 +7,7 @@ public class BookEntity
     public string Description { get; set; } = null!;
     public int AuthorId { get; set; }
     public int Price { get; set; }
+    public bool IsDeleted { get; set; } = false;
 
     public AuthorEntity Author { get; set; } = null!;
 }

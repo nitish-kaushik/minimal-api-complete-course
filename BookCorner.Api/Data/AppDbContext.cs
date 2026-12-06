@@ -6,4 +6,5 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<BookEntity> Books { get; set; } = null!;
     public DbSet<AuthorEntity> Authors { get; set; } = null!;
+    public DbSet<IdempotencyEntity> IdempotencyEntities { get; set; } = null!;
 }

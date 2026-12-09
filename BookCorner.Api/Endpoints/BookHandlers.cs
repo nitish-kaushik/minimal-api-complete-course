@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BookCorner.Api.Endpoints;
 
-public class BookHandlers(AppDbContext context, ILogger<BookHandlers> logger)
+public class BookHandlers(AppDbContext context, ILogger<BookHandlers> logger, LinkGenerator linkGenerator)
 {
     public async Task<IResult> GetAllBooks(string? title,
         string? author,
@@ -24,7 +24,9 @@ public class BookHandlers(AppDbContext context, ILogger<BookHandlers> logger)
                 .Skip((int)((pageNumber - 1) * pageSize)!).Take(pageSize)
                 .ToListAsync();
 
-            return Results.Ok(books);
+            var nextRoute = linkGenerator.GetPathByName("GetAllBooks", new { title, author, pageNumber = pageNumber + 1 });
+
+            return Results.Ok(new {Books = books, NextPage = nextRoute});
         }
     }
 
@@ -75,7 +77,7 @@ public class BookHandlers(AppDbContext context, ILogger<BookHandlers> logger)
         context.Books.Add(book);
         await context.SaveChangesAsync();
 
-        return Results.Created($"/api/v1/books/{book.Id}", book);
+        return Results.CreatedAtRoute("GetBookById", new { id = book.Id }, book);
     }
 
     public async Task<IResult> BulkInsertBooks(List<CreateBookRequest> requests)

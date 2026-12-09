@@ -16,15 +16,15 @@ public static class BookEndpoints
                 [FromQuery] string? author,
                 [FromQuery] int? pageNumber, BookHandlers handlers) =>
             await handlers.GetAllBooks(title, author, pageNumber)
-        );
+        ).WithName("GetAllBooks");
 
         books.MapGet("{id:int}", async ([FromRoute] int id, BookHandlers handlers) =>
             await handlers.GetBookById(id)
-        );
+        ).WithName("GetBookById");
 
         books.MapGet("{name}", async (string name, BookHandlers handlers) =>
             await handlers.GetBookByName(name)
-        );
+        ).WithName("GetBookByName");
 
         books.MapPost("", async (
                 [FromBody] CreateBookRequest request, BookHandlers handlers) =>

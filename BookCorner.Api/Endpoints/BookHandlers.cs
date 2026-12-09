@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BookCorner.Api.Endpoints;
 
-public class BooksImplementations(AppDbContext context, ILogger<BooksImplementations> logger)
+public class BookHandlers(AppDbContext context, ILogger<BookHandlers> logger)
 {
     public async Task<IResult> GetAllBooks(string? title,
         string? author,

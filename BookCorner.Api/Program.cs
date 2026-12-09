@@ -19,7 +19,7 @@ builder.Services.AddSerilog(options => { options.ReadFrom.Configuration(builder.
 
 builder.Services.AddScoped<IIdempotencyService, IdempotencyService>();
 builder.Services.AddScoped<IdempotencyFilter>();
-builder.Services.AddScoped<BooksImplementations>();
+builder.Services.AddScoped<BookHandlers>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
@@ -106,49 +106,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.MapGet("/api/v1/books", async ([FromQuery] string? title,
-        [FromQuery] string? author,
-        [FromQuery] int? pageNumber, BooksImplementations bookImplementations) =>
-    await bookImplementations.GetAllBooks(title, author, pageNumber)
-);
 
-app.MapGet("/api/v1/books/{id:int}", async ([FromRoute] int id, BooksImplementations bookImplementations) =>
-    await bookImplementations.GetBookById(id)
-);
-
-app.MapGet("/api/v1/books/{name}", async (string name, BooksImplementations bookImplementations) =>
-    await bookImplementations.GetBookByName(name)
-);
-
-app.MapPost("/api/v1/books", async (
-        [FromBody] CreateBookRequest request, BooksImplementations bookImplementations) =>
-    await bookImplementations.CreateBook(request)
-).AddEndpointFilter<IdempotencyFilter>();
-
-// bulk insert
-app.MapPost("/api/v1/books/bulk",
-    async ([FromBody] List<CreateBookRequest> requests, BooksImplementations bookImplementations) =>
-    await bookImplementations.BulkInsertBooks(requests)
-);
-
-app.MapPut("/api/v1/books/{id:int}",
-    async ([FromRoute] int id, [FromBody] UpdateBookRequest request, BooksImplementations bookImplementations) =>
-    await bookImplementations.UpdateBook(id, request)
-);
-
-// update records in bulk
-app.MapPut("/api/v1/books/bulk",
-    async ([FromBody] List<UpdateBookRequest> requests, BooksImplementations bookImplementations) =>
-    await bookImplementations.BulkUpdateBooks(requests)
-);
-
-app.MapDelete("/api/v1/books/{id:int}", async ([FromRoute] int id, BooksImplementations booksImplementations) =>
-    await booksImplementations.DeleteBook(id)
-);
-
-app.MapDelete("/api/v1/books/bulk", async ([FromBody] List<int> ids, BooksImplementations bookImplementations) =>
-    await bookImplementations.BulkDeleteBooks(ids)
-);
+app.MapBookEndpoints();
 
 app.UseHttpsRedirection();
 

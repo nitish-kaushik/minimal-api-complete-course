@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices.ComTypes;
+using System.Text.Json;
 using BookCorner.Api.Data;
 using BookCorner.Api.Endpoints;
 using BookCorner.Api.Filters;
@@ -20,6 +21,14 @@ builder.Services.AddSerilog(options => { options.ReadFrom.Configuration(builder.
 builder.Services.AddScoped<IIdempotencyService, IdempotencyService>();
 builder.Services.AddScoped<IdempotencyFilter>();
 builder.Services.AddScoped<BookHandlers>();
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseUpper;
+    options.SerializerOptions.DefaultIgnoreCondition =
+        System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
+
+});
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
@@ -58,7 +67,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
             {
                 new BookEntity
                 {
-                    Title = "Complete AspNet Core", Description = "Description 1", AuthorId = author1!.Id, Price = 10
+                    Title = "Complete AspNet Core", Description = "Description 1"
                 },
                 new BookEntity
                 {

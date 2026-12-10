@@ -1,3 +1,4 @@
+using BookCorner.Api.Data;
 using BookCorner.Api.Filters;
 using BookCorner.Api.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,8 @@ public static class BookEndpoints
         books.MapGet("{id:int}", async ([FromRoute] int id, BookHandlers handlers) =>
             await handlers.GetBookById(id)
         ).WithName("GetBookById");
+            // .Produces<BookEntity>(StatusCodes.Status200OK)
+            // .Produces(StatusCodes.Status404NotFound);
 
         books.MapGet("{name}", async (string name, BookHandlers handlers) =>
             await handlers.GetBookByName(name)

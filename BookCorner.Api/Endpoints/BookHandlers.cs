@@ -1,5 +1,6 @@
 using BookCorner.Api.Data;
 using BookCorner.Api.Models;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookCorner.Api.Endpoints;
@@ -30,7 +31,7 @@ public class BookHandlers(AppDbContext context, ILogger<BookHandlers> logger, Li
         }
     }
 
-    public async Task<IResult> GetBookById(int id)
+    public async Task<Results<Ok<BookEntity>, NotFound>> GetBookById(int id)
     {
         var book = await context.Books
             .Include(b => b.Author)
@@ -38,10 +39,10 @@ public class BookHandlers(AppDbContext context, ILogger<BookHandlers> logger, Li
 
         if (book == null)
         {
-            return Results.NotFound();
+            return TypedResults.NotFound();
         }
 
-        return Results.Ok(book);
+        return TypedResults.Ok(book);
     }
 
     public async Task<IResult> GetBookByName(string name)

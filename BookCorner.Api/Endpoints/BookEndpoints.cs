@@ -1,6 +1,7 @@
 using BookCorner.Api.Data;
 using BookCorner.Api.Filters;
 using BookCorner.Api.Models;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Validation;
 
@@ -31,9 +32,17 @@ public static class BookEndpoints
         ).WithName("GetBookByName");
 
         books.MapPost("", async (
-                [FromBody] CreateBookRequest request, BookHandlers handlers) =>
-            await handlers.CreateBook(request)
-        );
+            [FromBody] CreateBookRequest request, BookHandlers handlers,
+            IValidator<CreateBookRequest> validator) =>
+        {
+            var validationResult = await validator.ValidateAsync(request);
+            if (!validationResult.IsValid)
+            {
+                return Results.ValidationProblem(validationResult.ToDictionary());
+            }
+
+            return await handlers.CreateBook(request);
+        });
         //.AddEndpointFilter<IdempotencyFilter>();
 
         // bulk insert

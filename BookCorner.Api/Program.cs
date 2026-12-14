@@ -5,6 +5,8 @@ using BookCorner.Api.Endpoints;
 using BookCorner.Api.Filters;
 using BookCorner.Api.Models;
 using BookCorner.Api.Services;
+using BookCorner.Api.Validators;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -22,7 +24,8 @@ builder.Services.AddScoped<IIdempotencyService, IdempotencyService>();
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IdempotencyFilter>();
 builder.Services.AddScoped<BookHandlers>();
-builder.Services.AddValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<CreateBookValidator>();
+//builder.Services.AddValidation();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {

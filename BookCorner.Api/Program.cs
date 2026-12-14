@@ -21,10 +21,11 @@ builder.Services.AddSerilog(options => { options.ReadFrom.Configuration(builder.
 builder.Services.AddScoped<IIdempotencyService, IdempotencyService>();
 builder.Services.AddScoped<IdempotencyFilter>();
 builder.Services.AddScoped<BookHandlers>();
+builder.Services.AddValidation();
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
-    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseUpper;
+    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
     options.SerializerOptions.DefaultIgnoreCondition =
         System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
 
@@ -114,7 +115,6 @@ if (app.Environment.IsDevelopment())
             Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.List);
     });
 }
-
 
 app.MapBookEndpoints();
 

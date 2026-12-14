@@ -69,11 +69,15 @@ public class BookHandlers(AppDbContext context, ILogger<BookHandlers> logger, Li
             Title = request.Title,
             Description = request.Description,
             Price = request.Price,
-            Author = new AuthorEntity
+        };
+
+        if (request.Author is not null)
+        {
+            book.Author = new AuthorEntity
             {
                 Name = request.Author.Name
-            }
-        };
+            };
+        }
 
         context.Books.Add(book);
         await context.SaveChangesAsync();

@@ -2,6 +2,7 @@ using BookCorner.Api.Data;
 using BookCorner.Api.Filters;
 using BookCorner.Api.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Validation;
 
 namespace BookCorner.Api.Endpoints;
 
@@ -32,7 +33,8 @@ public static class BookEndpoints
         books.MapPost("", async (
                 [FromBody] CreateBookRequest request, BookHandlers handlers) =>
             await handlers.CreateBook(request)
-        ).AddEndpointFilter<IdempotencyFilter>();
+        );
+        //.AddEndpointFilter<IdempotencyFilter>();
 
         // bulk insert
         books.MapPost("bulk",

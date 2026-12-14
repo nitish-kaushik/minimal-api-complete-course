@@ -19,6 +19,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddSerilog(options => { options.ReadFrom.Configuration(builder.Configuration); });
 
 builder.Services.AddScoped<IIdempotencyService, IdempotencyService>();
+builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IdempotencyFilter>();
 builder.Services.AddScoped<BookHandlers>();
 builder.Services.AddValidation();

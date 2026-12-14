@@ -4,9 +4,9 @@ using Microsoft.Extensions.Validation;
 
 namespace BookCorner.Api.Models;
 
-public class CreateBookRequest
+public class CreateBookRequest //: IAsyncValidatableObject
 {
-
+    [UniqueTitle]
     [Required(ErrorMessage = "Title is required."),
      StringLength(100, MinimumLength = 3, ErrorMessage = "Title must be between 3 and 100 characters.")]
     public string Title { get; set; } = null!;
@@ -23,6 +23,12 @@ public class CreateBookRequest
     //     {
     //         yield return new ValidationResult("Author is required when the price is greater than 10.", [nameof(Author)]);
     //     }
+    // }
+    //
+    // public IAsyncEnumerable<ValidationResult> ValidateAsync(ValidationContext validationContext,
+    //     CancellationToken cancellationToken = new CancellationToken())
+    // {
+    //     throw new NotImplementedException();
     // }
 }
 

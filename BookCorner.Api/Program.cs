@@ -110,32 +110,25 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 var app = builder.Build();
 
 app.UseExceptionHandler();
-
-app.MapGet("dummy", () =>
+app.UseStatusCodePages(async context =>
 {
-    throw new Exception("Dummy exception");
-});
-
-app.MapGet("dummy-1", () =>
-{
-    throw new ProductNotFoundException("Not found exception");
-});
-
-
-app.MapGet("/products", async (IProblemDetailsService problemDetailsService, HttpContext httpContext) =>
-{
-    await problemDetailsService.WriteAsync(new ProblemDetailsContext
+    var response = context.HttpContext.Response;
+    response.ContentType = "application/json";
+    var errorResponse = new
     {
-        HttpContext = httpContext,
-        ProblemDetails = new ProblemDetails
+        StatusCode = response.StatusCode,
+        Message = response.StatusCode switch
         {
-            Title = "Products not found",
-            Detail = "No products are available at the moment.",
-            Status = StatusCodes.Status404NotFound,
-            Type = "https://example.com/errors/products-not-found"
+            400 => "Bad Request",
+            401 => "Unauthorized",
+            403 => "Forbidden",
+            404 => "This record Not Found",
+            500 => "Internal Server Error",
+            _ => "An error occurred"
         }
-    });
-    //return Results.NotFound();
+    };
+
+    await response.WriteAsJsonAsync(errorResponse);
 });
 
 using (var scope = app.Services.CreateScope())

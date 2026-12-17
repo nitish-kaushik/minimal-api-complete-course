@@ -1,34 +1,31 @@
 using BookCorner.Api.Data;
 using BookCorner.Api.Models;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookCorner.Api.Endpoints;
 
 public class BookHandlers(AppDbContext context, ILogger<BookHandlers> logger, LinkGenerator linkGenerator)
 {
-    public async Task<IResult> GetAllBooks(string? title,
-        string? author,
-        int? pageNumber
-    )
+    public async Task<IResult> GetAllBooks(string? title, string? author, int? pageNumber)
     {
-        {
-            pageNumber = pageNumber ?? 1;
-            const int pageSize = 5;
 
-            var books = await context.Books
-                .Include(b => b.Author)
-                .Where(b => (string.IsNullOrEmpty(title) || b.Title.Contains(title)) &&
-                            (string.IsNullOrEmpty(author) ||
-                             b.Author.Name.Contains(author)))
-                .OrderBy(b => b.Id)
-                .Skip((int)((pageNumber - 1) * pageSize)!).Take(pageSize)
-                .ToListAsync();
+        pageNumber = pageNumber ?? 1;
+        const int pageSize = 5;
 
-            var nextRoute = linkGenerator.GetPathByName("GetAllBooks", new { title, author, pageNumber = pageNumber + 1 });
+        var books = await context.Books
+            .Include(b => b.Author)
+            .Where(b => (string.IsNullOrEmpty(title) || b.Title.Contains(title)) &&
+                        (string.IsNullOrEmpty(author) ||
+                         b.Author.Name.Contains(author)))
+            .OrderBy(b => b.Id)
+            .Skip((int)((pageNumber - 1) * pageSize)!).Take(pageSize)
+            .ToListAsync();
 
-            return Results.Ok(new {Books = books, NextPage = nextRoute});
-        }
+        var nextRoute = linkGenerator.GetPathByName("GetAllBooks", new { title, author, pageNumber = pageNumber + 1 });
+
+        return Results.Ok(new { Books = books, NextPage = nextRoute });
     }
 
     public async Task<Results<Ok<BookEntity>, NotFound>> GetBookById(int id)

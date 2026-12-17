@@ -2,7 +2,9 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Text.Json;
 using BookCorner.Api.Data;
 using BookCorner.Api.Endpoints;
+using BookCorner.Api.Exceptions;
 using BookCorner.Api.Filters;
+using BookCorner.Api.Handlers;
 using BookCorner.Api.Models;
 using BookCorner.Api.Services;
 using BookCorner.Api.Validators;
@@ -25,6 +27,9 @@ builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IdempotencyFilter>();
 builder.Services.AddScoped<BookHandlers>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateBookValidator>();
+
+builder.Services.AddExceptionHandler<ProductNotFoundExceptionHandler>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 //builder.Services.AddValidation();
 
 builder.Services.AddProblemDetails(options =>
@@ -104,10 +109,18 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+
 app.MapGet("dummy", () =>
 {
     throw new Exception("Dummy exception");
 });
+
+app.MapGet("dummy-1", () =>
+{
+    throw new ProductNotFoundException("Not found exception");
+});
+
 
 app.MapGet("/products", async (IProblemDetailsService problemDetailsService, HttpContext httpContext) =>
 {

@@ -27,12 +27,21 @@ builder.Services.AddScoped<BookHandlers>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateBookValidator>();
 //builder.Services.AddValidation();
 
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        context.ProblemDetails.Extensions["application"] = "BookCorner API";
+        context.ProblemDetails.Extensions["dateTime"] = DateTime.UtcNow;
+        context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+    };
+});
+
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
     options.SerializerOptions.DefaultIgnoreCondition =
         System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
-
 });
 
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -94,6 +103,27 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 var app = builder.Build();
+
+app.MapGet("dummy", () =>
+{
+    throw new Exception("Dummy exception");
+});
+
+app.MapGet("/products", async (IProblemDetailsService problemDetailsService, HttpContext httpContext) =>
+{
+    await problemDetailsService.WriteAsync(new ProblemDetailsContext
+    {
+        HttpContext = httpContext,
+        ProblemDetails = new ProblemDetails
+        {
+            Title = "Products not found",
+            Detail = "No products are available at the moment.",
+            Status = StatusCodes.Status404NotFound,
+            Type = "https://example.com/errors/products-not-found"
+        }
+    });
+    //return Results.NotFound();
+});
 
 using (var scope = app.Services.CreateScope())
 {

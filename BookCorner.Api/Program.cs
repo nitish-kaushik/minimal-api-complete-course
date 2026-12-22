@@ -51,60 +51,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    options.UseInMemoryDatabase("BookCornerDb");
-    options.UseAsyncSeeding(async (context, _, cancellationToken) =>
-    {
-        if (!context.Set<AuthorEntity>().Any())
-        {
-            context.Set<AuthorEntity>().AddRange(new List<AuthorEntity>
-            {
-                new AuthorEntity { Name = "Author 1" },
-                new AuthorEntity { Name = "Author 2" },
-                new AuthorEntity { Name = "Author 3" },
-                new AuthorEntity { Name = "Author 4" },
-                new AuthorEntity { Name = "Author 5" },
-                new AuthorEntity { Name = "Author 6" },
-                new AuthorEntity { Name = "Author 7" },
-                new AuthorEntity { Name = "Author 8" },
-            });
-
-            await context.SaveChangesAsync(cancellationToken);
-        }
-
-        if (!context.Set<BookEntity>().Any())
-        {
-            var author1 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 1");
-            var author2 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 2");
-            var author3 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 3");
-            var author4 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 4");
-            var author5 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 5");
-            var author6 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 6");
-            var author7 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 7");
-            var author8 = context.Set<AuthorEntity>().FirstOrDefault(a => a.Name == "Author 8");
-
-            context.Set<BookEntity>().AddRange(new List<BookEntity>
-            {
-                new BookEntity
-                {
-                    Title = "Complete AspNet Core", Description = "Description 1"
-                },
-                new BookEntity
-                {
-                    Title = "AspNet Core fundamentals", Description = "Description 2", AuthorId = author2!.Id,
-                    Price = 15
-                },
-                new BookEntity
-                    { Title = "Dotnet core", Description = "Description 3", AuthorId = author3!.Id, Price = 15 },
-                new BookEntity { Title = "Book 4", Description = "Description 4", AuthorId = author4!.Id, Price = 15 },
-                new BookEntity { Title = "Book 5", Description = "Description 5", AuthorId = author5!.Id, Price = 15 },
-                new BookEntity { Title = "Book 6", Description = "Description 6", AuthorId = author6!.Id, Price = 15 },
-                new BookEntity { Title = "Book 7", Description = "Description 7", AuthorId = author7!.Id, Price = 15 },
-                new BookEntity { Title = "Book 8", Description = "Description 8", AuthorId = author8!.Id, Price = 15 },
-            });
-
-            await context.SaveChangesAsync(cancellationToken);
-        }
-    });
+    options.UseInMemoryDatabase("BookCornerDb").UseAsyncSeeding(DatabaseSeeder.SeedAsync);
 });
 
 var app = builder.Build();

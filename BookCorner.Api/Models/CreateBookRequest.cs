@@ -4,7 +4,7 @@ using Microsoft.Extensions.Validation;
 
 namespace BookCorner.Api.Models;
 
-public class CreateBookRequest //: IAsyncValidatableObject
+public class CreateBookRequest
 {
     // [UniqueTitle]
     // [Required(ErrorMessage = "Title is required."),
@@ -12,7 +12,7 @@ public class CreateBookRequest //: IAsyncValidatableObject
     public string Title { get; set; } = null!;
     //[Required(ErrorMessage = "Description is required.")]
     public string Description { get; set; } = null!;
-    public int Price { get; set; }
+    public int Price { get; set; } //: IAsyncValidatableObject
     //public int AuthorId { get; set; }
     //[AuthorValidation(nameof(Price))]
     public CreateAuthor? Author { get; set; } = null!;

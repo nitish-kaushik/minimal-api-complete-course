@@ -27,6 +27,10 @@ builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IdempotencyFilter>();
 builder.Services.AddScoped<BookHandlers>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateBookValidator>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<ICachingService, CachingService>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddTransient<IPaymentService, PaymentService>();
 
 builder.Services.AddExceptionHandler<ProductNotFoundExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -104,6 +108,28 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapBookEndpoints();
+
+app.MapGet("learning-di", (
+    [FromServices]ICachingService cachingService,
+    [FromServices]IUserService userService,
+    [FromServices]IUserService userService2,
+    [FromServices]IPaymentService paymentService,
+    [FromServices]IPaymentService paymentService2) =>
+{
+    var appGuid = cachingService.GetAppGuid();
+    var userId = userService.GetUserId();
+    var userId2 = userService2.GetUserId();
+    var paymentResult = paymentService.GetAppGuid();
+    var paymentResult2 = paymentService2.GetAppGuid();
+    return Results.Ok(new
+    {
+        AppGuid = appGuid,
+        UserId = userId,
+        UserId2 = userId2,
+        PaymentResult = paymentResult,
+        PaymentResult2 = paymentResult2
+    });
+});
 
 app.UseHttpsRedirection();
 

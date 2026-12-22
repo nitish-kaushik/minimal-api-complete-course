@@ -44,18 +44,18 @@ public class BookHandlers(AppDbContext context, ILogger<BookHandlers> logger, Li
 
     public async Task<IResult> GetBookByName(string name)
     {
-        logger.LogInformation($"Searching for book with name '{name}'...");
+        logger.LogInformation("Searching for book with name '{Name}'...", name);
         var book = await context.Books
             .Include(b => b.Author)
             .FirstOrDefaultAsync(b => b.Title == name);
 
         if (book == null)
         {
-            logger.LogWarning($"Book with name '{name}' not found.");
+            logger.LogWarning("Book with name '{Name}' not found.", name);
             return Results.NotFound();
         }
 
-        logger.LogInformation($"Book with name '{name}' found: {book.Title} by {book.Author.Name}");
+        logger.LogInformation("Book with name '{Name}' found: {BookTitle} by {AuthorName}", name, book.Title, book.Author.Name);
         return Results.Ok(book);
     }
 

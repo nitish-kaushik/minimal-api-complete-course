@@ -1,16 +1,19 @@
 using System.Runtime.InteropServices.ComTypes;
 using System.Text.Json;
+using BookCorner.Api.BackgroundServices;
 using BookCorner.Api.Data;
 using BookCorner.Api.Endpoints;
 using BookCorner.Api.Exceptions;
 using BookCorner.Api.Filters;
 using BookCorner.Api.Handlers;
 using BookCorner.Api.Models;
+using BookCorner.Api.Options;
 using BookCorner.Api.Services;
 using BookCorner.Api.Validators;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,6 +40,11 @@ builder.Services.AddExceptionHandler<ProductNotFoundExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 //builder.Services.AddValidation();
 
+builder.Services.Configure<ListeningUrlsOptions>(builder.Configuration.GetSection("ListeningUrls"));
+builder.Services.Configure<FeatureFlagsOptions>(builder.Configuration.GetSection("FeatureFlags"));
+
+builder.Services.AddHostedService<GreetingBackGroundService>();
+
 builder.Services.AddProblemDetails(options =>
 {
     options.CustomizeProblemDetails = context =>
@@ -56,32 +64,14 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    options.UseInMemoryDatabase("BookCornerDb").UseAsyncSeeding(DatabaseSeeder.SeedAsync);
+    options.UseInMemoryDatabase(builder.Configuration.GetConnectionString("InMemoryConnection")!)
+        .UseAsyncSeeding(DatabaseSeeder.SeedAsync);
 });
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
-app.UseStatusCodePages(async context =>
-{
-    var response = context.HttpContext.Response;
-    response.ContentType = "application/json";
-    var errorResponse = new
-    {
-        StatusCode = response.StatusCode,
-        Message = response.StatusCode switch
-        {
-            400 => "Bad Request",
-            401 => "Unauthorized",
-            403 => "Forbidden",
-            404 => "This record Not Found",
-            500 => "Internal Server Error",
-            _ => "An error occurred"
-        }
-    };
-
-    await response.WriteAsJsonAsync(errorResponse);
-});
+app.UseStatusCodePages();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -90,8 +80,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
+// if (app.Environment.IsDevelopment())
+// {
     app.MapOpenApi();
     app.UseSwaggerUI(ui =>
     {
@@ -106,7 +96,7 @@ if (app.Environment.IsDevelopment())
         ui.DocExpansion(
             Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.List);
     });
-}
+//}
 
 app.MapBookEndpoints();
 
@@ -125,6 +115,41 @@ app.MapGet("learning-di", (
         PaymentResult = paymentResult,
     });
 });
+
+app.MapGet("learning-configuration", (IConfiguration configuration) =>
+{
+    var appName = configuration["ApplicationName1"];
+    var connectionString = configuration.GetConnectionString("InMemoryConnection");
+    var defaultConnectionString = configuration.GetConnectionString("DefaultConnection");
+    var url1 = configuration["ListeningUrls:Http"];
+    var featureFlag = configuration.GetValue<bool>("FeatureFlags:Flag1");
+    var dummyName1 = configuration["ListOfDummyData:1:Name"];
+
+    return Results.Ok(new
+    {
+        ApplicationName = appName,
+        ConnectionString = connectionString,
+        DefaultConnectionString = defaultConnectionString,
+        Url1 = url1,
+        FeatureFlag = featureFlag,
+        DummyName1 = dummyName1
+    });
+});
+
+app.MapGet("learning-configuration-options", (
+    IOptions<ListeningUrlsOptions> options,
+    IOptionsSnapshot<ListeningUrlsOptions> optionsSnapshot) =>
+{
+    var listeningUrls = options.Value;
+    var listeningUrlsSnapshot = optionsSnapshot.Value;
+
+    return Results.Ok(new
+    {
+        ListeningUrls = listeningUrls,
+        ListeningUrlsSnapshot = listeningUrlsSnapshot
+    });
+});
+
 
 app.UseHttpsRedirection();
 

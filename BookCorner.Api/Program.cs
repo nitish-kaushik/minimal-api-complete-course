@@ -99,57 +99,7 @@ using (var scope = app.Services.CreateScope())
 //}
 
 app.MapBookEndpoints();
-
-app.MapGet("learning-di", (
-    [FromServices]IEnumerable<ICachingService> cachingServices,
-    [FromServices]IUserService userService,
-    [FromServices]IPaymentService paymentService) =>
-{
-    var appGuids = cachingServices.Select(cs => cs.GetAppGuid());
-    var userId = userService.GetUserId();
-    var paymentResult = paymentService.GetAppGuid();
-    return Results.Ok(new
-    {
-        AppGuid = appGuids,
-        UserId = userId,
-        PaymentResult = paymentResult,
-    });
-});
-
-app.MapGet("learning-configuration", (IConfiguration configuration) =>
-{
-    var appName = configuration["ApplicationName1"];
-    var connectionString = configuration.GetConnectionString("InMemoryConnection");
-    var defaultConnectionString = configuration.GetConnectionString("DefaultConnection");
-    var url1 = configuration["ListeningUrls:Http"];
-    var featureFlag = configuration.GetValue<bool>("FeatureFlags:Flag1");
-    var dummyName1 = configuration["ListOfDummyData:1:Name"];
-
-    return Results.Ok(new
-    {
-        ApplicationName = appName,
-        ConnectionString = connectionString,
-        DefaultConnectionString = defaultConnectionString,
-        Url1 = url1,
-        FeatureFlag = featureFlag,
-        DummyName1 = dummyName1
-    });
-});
-
-app.MapGet("learning-configuration-options", (
-    IOptions<ListeningUrlsOptions> options,
-    IOptionsSnapshot<ListeningUrlsOptions> optionsSnapshot) =>
-{
-    var listeningUrls = options.Value;
-    var listeningUrlsSnapshot = optionsSnapshot.Value;
-
-    return Results.Ok(new
-    {
-        ListeningUrls = listeningUrls,
-        ListeningUrlsSnapshot = listeningUrlsSnapshot
-    });
-});
-
+app.MapLearningEndpoints();
 
 app.UseHttpsRedirection();
 

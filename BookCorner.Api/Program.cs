@@ -72,8 +72,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 var app = builder.Build();
 
-app.UseMiddleware<RequestExecutionTimeMiddleware>();
-app.UseMiddleware<RequestExecutionTimeMiddleware2>();
+// app.UseMiddleware<RequestExecutionTimeMiddleware>();
+// app.UseMiddleware<RequestExecutionTimeMiddleware2>();
 
 // To track the request details
 app.Use(async (context, next) =>
@@ -83,18 +83,58 @@ app.Use(async (context, next) =>
     Log.Information("Response status code: {StatusCode}", context.Response.StatusCode);
 });
 
-app.Use(async (context, next) =>
+// app.Use(async (context, next) =>
+// {
+//     Log.Information("Middleware 2: Before next()");
+//     await next();
+//     Log.Information("Middleware 2: After next()");
+// });
+
+app.UseWhen(context => context.Request.Query["debug"] == "true",
+    appBuilder =>
 {
-    Log.Information("Middleware 2: Before next()");
-    await next();
-    Log.Information("Middleware 2: After next()");
+    appBuilder.Use(async (context, next) =>
+    {
+        Log.Information("Debug middleware: Before next()");
+        await next();
+        Log.Information("Debug middleware: After next()");
+    });
 });
 
-app.Use(async (context, next) =>
+// app.Use(async (context, next) =>
+// {
+//     Log.Information("Middleware 3: Before next()");
+//     await next();
+//     Log.Information("Middleware 3: After next()");
+// });
+
+app.Map("/api/v1/books",
+    appBuilder =>
 {
-    Log.Information("Middleware 3: Before next()");
-    await next();
-    Log.Information("Middleware 3: After next()");
+    appBuilder.Use(async (context, next) =>
+    {
+        Log.Information("Books middleware: Before next()");
+        await next();
+        Log.Information("Books middleware: After next()");
+    });
+
+    appBuilder.Run(async context =>
+    {
+        Log.Information("Books endpoint reached");
+        context.Response.StatusCode = 503;
+        await context.Response.WriteAsync("Books endpoint is under maintenance. Please try again later.");
+    });
+});
+
+app.MapWhen(context => context.Request.Query["maintenance"] == "true",
+    appBuilder =>
+{
+    appBuilder.Run(async context =>
+    {
+        Log.Information("Maintenance mode: Handling request");
+        context.Response.StatusCode = 503;
+        await context.Response.WriteAsync("App is under maintenance. Please try again later.");
+    });
 });
 
 // app.Run(async (context) =>

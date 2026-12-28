@@ -6,6 +6,7 @@ using BookCorner.Api.Endpoints;
 using BookCorner.Api.Exceptions;
 using BookCorner.Api.Filters;
 using BookCorner.Api.Handlers;
+using BookCorner.Api.Middlewares;
 using BookCorner.Api.Models;
 using BookCorner.Api.Options;
 using BookCorner.Api.Services;
@@ -35,6 +36,7 @@ builder.Services.AddSingleton<ICachingService, CachingService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddTransient<IPaymentService, PaymentService>();
 builder.Services.AddTransient<EmailService>();
+builder.Services.AddScoped<RequestExecutionTimeMiddleware2>();
 
 builder.Services.AddExceptionHandler<ProductNotFoundExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -43,7 +45,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.Configure<ListeningUrlsOptions>(builder.Configuration.GetSection("ListeningUrls"));
 builder.Services.Configure<FeatureFlagsOptions>(builder.Configuration.GetSection("FeatureFlags"));
 
-builder.Services.AddHostedService<GreetingBackGroundService>();
+//builder.Services.AddHostedService<GreetingBackGroundService>();
 
 builder.Services.AddProblemDetails(options =>
 {
@@ -69,6 +71,38 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 var app = builder.Build();
+
+app.UseMiddleware<RequestExecutionTimeMiddleware>();
+app.UseMiddleware<RequestExecutionTimeMiddleware2>();
+
+// To track the request details
+app.Use(async (context, next) =>
+{
+    Log.Information("Received request: {Method} {Path}", context.Request.Method, context.Request.Path);
+    await next();
+    Log.Information("Response status code: {StatusCode}", context.Response.StatusCode);
+});
+
+app.Use(async (context, next) =>
+{
+    Log.Information("Middleware 2: Before next()");
+    await next();
+    Log.Information("Middleware 2: After next()");
+});
+
+app.Use(async (context, next) =>
+{
+    Log.Information("Middleware 3: Before next()");
+    await next();
+    Log.Information("Middleware 3: After next()");
+});
+
+// app.Run(async (context) =>
+// {
+//     Log.Information("Final middleware: Handling request");
+//     context.Response.StatusCode = 503;
+//     await context.Response.WriteAsync("App is under maintenance. Please try again later.");
+// });
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

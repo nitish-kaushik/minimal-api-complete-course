@@ -13,14 +13,19 @@ public static class LearningEndpoints
             .WithTags("Learning")
             .WithDescription("Endpoints for learning purposes");
 
-        learning.MapGet("di", (
+        learning.MapGet("di", async (
             [FromServices]IEnumerable<ICachingService> cachingServices,
             [FromServices]IUserService userService,
-            [FromServices]IPaymentService paymentService) =>
+            [FromServices]IPaymentService paymentService,
+            ILogger<Program> logger
+            ) =>
         {
+            await Task.Delay(3000); // Simulate some processing time
+            logger.LogInformation("Received request for DI endpoint");
             var appGuids = cachingServices.Select(cs => cs.GetAppGuid());
             var userId = userService.GetUserId();
             var paymentResult = paymentService.GetAppGuid();
+            logger.LogInformation("DI endpoint processed successfully");
             return Results.Ok(new
             {
                 AppGuid = appGuids,
